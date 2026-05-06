@@ -10,11 +10,13 @@ import MaterialsPage from "./pages/MaterialsPage";
 import QuizPage from "./pages/QuizPage";
 import RepairLabPage from "./pages/RepairLabPage";
 import ReportPage from "./pages/ReportPage";
+import RouteErrorPage from "./pages/RouteErrorPage";
 
 export const router = createBrowserRouter([
   {
     path: "/",
     element: <PageShell />,
+    errorElement: <RouteErrorPage />,
     children: [
       { index: true, element: <HomePage /> },
       { path: "course", element: <CoursePage /> },
@@ -41,6 +43,7 @@ export const router = createBrowserRouter([
       { path: "report", element: <ReportPage /> },
       { path: "materials", element: <MaterialsPage /> },
       { path: "demo", element: <Navigate to="/course" replace /> },
+      { path: "*", element: <Navigate to="/course" replace /> },
     ],
   },
 ]);

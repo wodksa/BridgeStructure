@@ -59,14 +59,15 @@ export default function AIProviderSettings({ lastMeta, onProviderChange }: AIPro
 
   const applyStatus = (nextStatus: AiStatusResponse) => {
     setStatus(nextStatus);
-    setProvider(nextStatus.currentProvider);
-    setSelectedAiProvider(nextStatus.currentProvider);
-    onProviderChange?.(nextStatus.currentProvider);
-    setOpenaiBaseUrl(nextStatus.openaiCompatible.baseUrl);
-    setOpenaiModel(nextStatus.openaiCompatible.model);
-    setAnthropicBaseUrl(nextStatus.anthropic.baseUrl);
-    setAnthropicModel(nextStatus.anthropic.model);
-    setAnthropicVersion(nextStatus.anthropic.version);
+    const nextProvider = nextStatus.currentProvider ?? "mock";
+    setProvider(nextProvider);
+    setSelectedAiProvider(nextProvider);
+    onProviderChange?.(nextProvider);
+    setOpenaiBaseUrl(nextStatus.openaiCompatible?.baseUrl ?? "https://api.openai.com/v1");
+    setOpenaiModel(nextStatus.openaiCompatible?.model ?? "gpt-4o-mini");
+    setAnthropicBaseUrl(nextStatus.anthropic?.baseUrl ?? "https://api.anthropic.com");
+    setAnthropicModel(nextStatus.anthropic?.model ?? "");
+    setAnthropicVersion(nextStatus.anthropic?.version ?? "2023-06-01");
     setOpenaiApiKey("");
     setAnthropicApiKey("");
   };
@@ -160,10 +161,12 @@ export default function AIProviderSettings({ lastMeta, onProviderChange }: AIPro
 
   const configuredText =
     provider === "openai-compatible"
-      ? keyStatus(status?.openaiCompatible.maskedApiKey ?? "")
+      ? keyStatus(status?.openaiCompatible?.maskedApiKey ?? "")
       : provider === "anthropic-compatible"
-        ? keyStatus(status?.anthropic.maskedApiKey ?? "")
+        ? keyStatus(status?.anthropic?.maskedApiKey ?? "")
         : "无需 API Key";
+  const openaiMaskedApiKey = status?.openaiCompatible?.maskedApiKey ?? "";
+  const anthropicMaskedApiKey = status?.anthropic?.maskedApiKey ?? "";
 
   return (
     <div className="rounded-2xl border border-bronze-500/18 bg-rice-50/95 p-4 text-ink-950 shadow-[0_16px_42px_rgba(15,23,42,0.08)]">
@@ -192,7 +195,7 @@ export default function AIProviderSettings({ lastMeta, onProviderChange }: AIPro
         {(Object.keys(providerLabels) as AiProviderName[]).map((item) => {
           const configured =
             item === "mock" ||
-            (item === "openai-compatible" ? status?.openaiCompatible.configured : status?.anthropic.configured);
+            (item === "openai-compatible" ? status?.openaiCompatible?.configured : status?.anthropic?.configured);
           return (
             <button
               key={item}
@@ -243,7 +246,7 @@ export default function AIProviderSettings({ lastMeta, onProviderChange }: AIPro
             type="password"
             value={openaiApiKey}
             onChange={(event) => setOpenaiApiKey(event.target.value)}
-            placeholder={status?.openaiCompatible.maskedApiKey ? `已配置：${status.openaiCompatible.maskedApiKey}` : "未配置"}
+            placeholder={openaiMaskedApiKey ? `已配置：${openaiMaskedApiKey}` : "未配置"}
             className="rounded-xl border border-bronze-500/16 bg-white px-3 py-2 text-sm font-normal text-ink-950 outline-none placeholder:text-slate-400 focus:border-jade-500/36"
           />
         </label>
@@ -265,7 +268,7 @@ export default function AIProviderSettings({ lastMeta, onProviderChange }: AIPro
             type="password"
             value={anthropicApiKey}
             onChange={(event) => setAnthropicApiKey(event.target.value)}
-            placeholder={status?.anthropic.maskedApiKey ? `已配置：${status.anthropic.maskedApiKey}` : "未配置"}
+            placeholder={anthropicMaskedApiKey ? `已配置：${anthropicMaskedApiKey}` : "未配置"}
             className="rounded-xl border border-bronze-500/16 bg-white px-3 py-2 text-sm font-normal text-ink-950 outline-none placeholder:text-slate-400 focus:border-jade-500/36"
           />
         </label>

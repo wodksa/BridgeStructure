@@ -13,8 +13,12 @@ import type {
 const providerStorageKey = "qiaogou_ai_provider";
 const defaultTimeoutMs = 30000;
 
-function isProviderName(value: string | null): value is AiProviderName {
+function isProviderName(value: unknown): value is AiProviderName {
   return value === "mock" || value === "openai-compatible" || value === "anthropic-compatible";
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object";
 }
 
 function buildMockStatus(error?: string): AiStatusResponse {
@@ -43,6 +47,69 @@ function buildMockStatus(error?: string): AiStatusResponse {
           message: error,
         }
       : null,
+  };
+}
+
+function readString(value: unknown, fallback = "") {
+  return typeof value === "string" ? value : fallback;
+}
+
+function readBoolean(value: unknown, fallback = false) {
+  return typeof value === "boolean" ? value : fallback;
+}
+
+function readModel(models: unknown, provider: AiProviderName, fallback = "") {
+  if (!isRecord(models)) {
+    return fallback;
+  }
+
+  return readString(models[provider], fallback);
+}
+
+function normalizeAiStatus(value: unknown, error?: string): AiStatusResponse {
+  const fallback = buildMockStatus(error);
+
+  if (!isRecord(value)) {
+    return fallback;
+  }
+
+  const currentProvider = isProviderName(value.currentProvider)
+    ? value.currentProvider
+    : isProviderName(value.defaultProvider)
+      ? value.defaultProvider
+      : "mock";
+  const availableProviders = Array.isArray(value.availableProviders)
+    ? value.availableProviders.filter(isProviderName)
+    : fallback.availableProviders;
+  const openaiCompatible = isRecord(value.openaiCompatible) ? value.openaiCompatible : {};
+  const anthropic = isRecord(value.anthropic) ? value.anthropic : {};
+  const lastCall = isRecord(value.lastCall)
+    ? {
+        success: readBoolean(value.lastCall.success),
+        provider: isProviderName(value.lastCall.provider) ? value.lastCall.provider : "mock",
+        fallbackUsed: readBoolean(value.lastCall.fallbackUsed),
+        time: readString(value.lastCall.time, new Date().toISOString()),
+        message: readString(value.lastCall.message),
+      }
+    : fallback.lastCall;
+
+  return {
+    currentProvider,
+    availableProviders: availableProviders.length ? availableProviders : fallback.availableProviders,
+    openaiCompatible: {
+      configured: readBoolean(openaiCompatible.configured, readBoolean(value.openaiCompatibleConfigured)),
+      baseUrl: readString(openaiCompatible.baseUrl, "https://api.openai.com/v1"),
+      model: readString(openaiCompatible.model, readModel(value.models, "openai-compatible", "gpt-4o-mini")),
+      maskedApiKey: readString(openaiCompatible.maskedApiKey),
+    },
+    anthropic: {
+      configured: readBoolean(anthropic.configured, readBoolean(value.anthropicConfigured)),
+      baseUrl: readString(anthropic.baseUrl, "https://api.anthropic.com"),
+      model: readString(anthropic.model, readModel(value.models, "anthropic-compatible")),
+      version: readString(anthropic.version, "2023-06-01"),
+      maskedApiKey: readString(anthropic.maskedApiKey),
+    },
+    lastCall,
   };
 }
 
@@ -107,7 +174,7 @@ export async function getAiStatus(options?: AiClientRequestOptions): Promise<AiS
       throw new Error(`status ${response.status}`);
     }
 
-    return (await response.json()) as AiStatusResponse;
+    return normalizeAiStatus(await response.json());
   } catch {
     return buildMockStatus("服务端代理未启动");
   } finally {
@@ -191,7 +258,7 @@ export async function saveAiConfig(config: AiConfigRequest, options?: AiClientRe
       throw new Error("message" in data && data.message ? data.message : `config ${response.status}`);
     }
 
-    return data as AiStatusResponse;
+    return normalizeAiStatus(data);
   } finally {
     cleanup();
   }
@@ -211,7 +278,7 @@ export async function resetAiConfig(options?: AiClientRequestOptions) {
       throw new Error(`reset ${response.status}`);
     }
 
-    return (await response.json()) as AiStatusResponse;
+    return normalizeAiStatus(await response.json());
   } finally {
     cleanup();
   }

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#07110f"/>
+  <path d="M12 42c7-17 33-17 40 0" fill="none" stroke="#d7a85a" stroke-width="6" stroke-linecap="round"/>
+  <path d="M16 26h32" stroke="#7fd3c9" stroke-width="5" stroke-linecap="round"/>
+  <text x="32" y="22" text-anchor="middle" font-size="14" fill="#f7f0e4" font-family="serif">桥</text>
+</svg>

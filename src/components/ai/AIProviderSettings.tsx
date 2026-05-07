@@ -10,6 +10,7 @@ import {
   type AiRuntimeMeta,
   type AiStatusResponse,
 } from "../../services/ai";
+import AIGeneratingButton from "./AIGeneratingButton";
 
 const providerLabels: Record<AiProviderName, string> = {
   mock: "Mock",
@@ -89,6 +90,7 @@ export default function AIProviderSettings({ lastMeta, onProviderChange }: AIPro
 
   const handleSelectProvider = (nextProvider: AiProviderName) => {
     setProvider(nextProvider);
+    setMessage(`已选择 ${providerLabels[nextProvider]}，点击“保存配置”后生效。`);
   };
 
   const handleSave = async () => {
@@ -97,6 +99,7 @@ export default function AIProviderSettings({ lastMeta, onProviderChange }: AIPro
     try {
       const nextStatus = await saveAiConfig({
         provider,
+        forceMock: provider === "mock",
         openaiCompatible: {
           baseUrl: openaiBaseUrl,
           model: openaiModel,
@@ -118,11 +121,30 @@ export default function AIProviderSettings({ lastMeta, onProviderChange }: AIPro
     }
   };
 
+  const isConfiguredProvider = (targetProvider: AiProviderName) => {
+    if (targetProvider === "mock") {
+      return true;
+    }
+
+    return targetProvider === "openai-compatible"
+      ? Boolean(status?.openaiCompatible?.configured)
+      : Boolean(status?.anthropic?.configured);
+  };
+
   const handleTest = async () => {
+    const providerToTest = provider;
+
+    if (providerToTest !== "mock" && !isConfiguredProvider(providerToTest)) {
+      const hasUnsavedKey =
+        providerToTest === "openai-compatible" ? Boolean(openaiApiKey.trim()) : Boolean(anthropicApiKey.trim());
+      setMessage(hasUnsavedKey ? "请先保存配置，再测试连接。" : "请先配置 API Key 并保存，再测试真实模型连接。");
+      return;
+    }
+
     setTesting(true);
     setMessage("正在测试连接...");
     try {
-      const result = await testAiConnection(provider);
+      const result = await testAiConnection(providerToTest, undefined, providerToTest === "mock");
       setMessage(result.message);
       await refreshStatus();
     } catch {
@@ -134,12 +156,12 @@ export default function AIProviderSettings({ lastMeta, onProviderChange }: AIPro
 
   const handleReset = async () => {
     setSaving(true);
-    setMessage("正在恢复 .env 默认配置...");
+    setMessage(configReadonly ? "正在恢复服务端环境变量配置..." : "正在恢复 .env 默认配置...");
     try {
       applyStatus(await resetAiConfig());
-      setMessage("已恢复服务端 .env 默认配置。");
+      setMessage(configReadonly ? "已恢复服务端环境变量配置。" : "已恢复服务端 .env 默认配置。");
     } catch {
-      setMessage("恢复失败，请检查服务端配置文件权限。");
+      setMessage(configReadonly ? "恢复失败，请检查 Vercel 环境变量配置。" : "恢复失败，请检查服务端配置文件权限。");
     } finally {
       setSaving(false);
     }
@@ -150,7 +172,7 @@ export default function AIProviderSettings({ lastMeta, onProviderChange }: AIPro
     setSaving(true);
     setMessage("正在切换 Mock 模式...");
     try {
-      applyStatus(await saveAiConfig({ provider: "mock" }));
+      applyStatus(await saveAiConfig({ provider: "mock", forceMock: true }));
       setMessage("已切换为本地模拟 AI。");
     } catch {
       setMessage("切换失败，请稍后再试。");
@@ -167,6 +189,8 @@ export default function AIProviderSettings({ lastMeta, onProviderChange }: AIPro
         : "无需 API Key";
   const openaiMaskedApiKey = status?.openaiCompatible?.maskedApiKey ?? "";
   const anthropicMaskedApiKey = status?.anthropic?.maskedApiKey ?? "";
+  const configReadonly = status?.configReadonly ?? false;
+  const runtimeModeLabel = status?.runtimeMode === "vercel" ? "Vercel Functions" : "本地服务";
 
   return (
     <div className="rounded-2xl border border-bronze-500/18 bg-rice-50/95 p-4 text-ink-950 shadow-[0_16px_42px_rgba(15,23,42,0.08)]">
@@ -177,7 +201,9 @@ export default function AIProviderSettings({ lastMeta, onProviderChange }: AIPro
             AI 服务设置
           </p>
           <p className="mt-1 text-xs leading-5 text-slate-600">
-            完整 API Key 只提交给后端保存，前端只显示脱敏结果。
+            {configReadonly
+              ? "公网部署只读取服务端环境变量，不接收浏览器提交的 API Key。"
+              : "完整 API Key 只提交给后端保存，前端只显示脱敏结果。"}
           </p>
         </div>
         <button
@@ -217,6 +243,7 @@ export default function AIProviderSettings({ lastMeta, onProviderChange }: AIPro
 
       <div className="mt-4 rounded-xl border border-bronze-500/16 bg-white p-3 text-xs leading-6 text-slate-700">
         <p>当前 Provider：{providerLabels[provider]}</p>
+        <p>运行环境：{runtimeModeLabel}</p>
         <p>当前模型：{currentModel}</p>
         <p>当前 Base URL：{currentBaseUrl}</p>
         <p>API Key 状态：{configuredText}</p>
@@ -246,8 +273,15 @@ export default function AIProviderSettings({ lastMeta, onProviderChange }: AIPro
             type="password"
             value={openaiApiKey}
             onChange={(event) => setOpenaiApiKey(event.target.value)}
-            placeholder={openaiMaskedApiKey ? `已配置：${openaiMaskedApiKey}` : "未配置"}
-            className="rounded-xl border border-bronze-500/16 bg-white px-3 py-2 text-sm font-normal text-ink-950 outline-none placeholder:text-slate-400 focus:border-jade-500/36"
+            disabled={configReadonly}
+            placeholder={
+              configReadonly
+                ? "请在 Vercel 环境变量中配置"
+                : openaiMaskedApiKey
+                  ? `已配置：${openaiMaskedApiKey}`
+                  : "未配置"
+            }
+            className="rounded-xl border border-bronze-500/16 bg-white px-3 py-2 text-sm font-normal text-ink-950 outline-none placeholder:text-slate-400 focus:border-jade-500/36 disabled:bg-slate-100 disabled:text-slate-400"
           />
         </label>
         <label className="grid gap-1 text-xs font-semibold text-slate-700">
@@ -268,8 +302,15 @@ export default function AIProviderSettings({ lastMeta, onProviderChange }: AIPro
             type="password"
             value={anthropicApiKey}
             onChange={(event) => setAnthropicApiKey(event.target.value)}
-            placeholder={anthropicMaskedApiKey ? `已配置：${anthropicMaskedApiKey}` : "未配置"}
-            className="rounded-xl border border-bronze-500/16 bg-white px-3 py-2 text-sm font-normal text-ink-950 outline-none placeholder:text-slate-400 focus:border-jade-500/36"
+            disabled={configReadonly}
+            placeholder={
+              configReadonly
+                ? "请在 Vercel 环境变量中配置"
+                : anthropicMaskedApiKey
+                  ? `已配置：${anthropicMaskedApiKey}`
+                  : "未配置"
+            }
+            className="rounded-xl border border-bronze-500/16 bg-white px-3 py-2 text-sm font-normal text-ink-950 outline-none placeholder:text-slate-400 focus:border-jade-500/36 disabled:bg-slate-100 disabled:text-slate-400"
           />
         </label>
       </div>
@@ -279,10 +320,15 @@ export default function AIProviderSettings({ lastMeta, onProviderChange }: AIPro
           <Save size={14} aria-hidden="true" />
           保存配置
         </button>
-        <button type="button" onClick={() => void handleTest()} disabled={testing} className="btn-secondary px-3 py-2 text-xs disabled:opacity-60">
-          <Wifi size={14} aria-hidden="true" />
-          {testing ? "正在测试" : "测试连接"}
-        </button>
+        <AIGeneratingButton
+          icon={Wifi}
+          label="测试连接"
+          loading={testing}
+          loadingLabel="正在测试"
+          onClick={() => void handleTest()}
+          variant="light"
+          className="px-3 py-2 text-xs"
+        />
         <button type="button" onClick={() => void handleReset()} disabled={saving} className="btn-ghost px-3 py-2 text-xs disabled:opacity-60">
           <RotateCcw size={14} aria-hidden="true" />
           恢复 .env

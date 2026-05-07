@@ -50,6 +50,13 @@ function levelForAi(level?: TutorLevel) {
   return level ?? "middle";
 }
 
+function withInteractionTimeout(options?: AiClientRequestOptions): AiClientRequestOptions {
+  return {
+    ...options,
+    timeoutMs: options?.timeoutMs ?? 30000,
+  };
+}
+
 function tryParseQuiz(content: string, fallback: GeneratedQuiz): GeneratedQuiz {
   try {
     const start = content.indexOf("{");
@@ -94,7 +101,7 @@ export async function askTutor(
       context,
       messages: [{ role: "user", content: getQuestionFromContent(question) }],
     },
-    options,
+    withInteractionTimeout(options),
   );
   const meta = toMeta(response);
 
@@ -128,7 +135,7 @@ export async function generateExplanation(
       context: { topic },
       messages: [{ role: "user", content: `请围绕“${topic}”进行分层教学讲解。` }],
     },
-    options,
+    withInteractionTimeout(options),
   );
   const meta = toMeta(response);
 
@@ -156,7 +163,7 @@ export async function generateQuiz(topic: string, options?: AiClientRequestOptio
       level: "middle",
       messages: [{ role: "user", content: `请围绕“${topic}”生成一道课堂小题。` }],
     },
-    options,
+    withInteractionTimeout(options),
   );
   const meta = toMeta(response);
 
@@ -180,7 +187,7 @@ export async function generateLearningSuggestion(
       context: typeof progress === "number" ? { progress } : progress,
       messages: [{ role: "user", content: "请根据学习进度和薄弱知识点生成复习建议。" }],
     },
-    options,
+    withInteractionTimeout(options),
   );
   const meta = toMeta(response);
 
@@ -211,7 +218,7 @@ export async function generateRepairAdvice(
       context,
       messages: [{ role: "user", content: `请针对“${damageType}”生成古桥保护探究建议。` }],
     },
-    options,
+    withInteractionTimeout(options),
   );
   const meta = toMeta(response);
 

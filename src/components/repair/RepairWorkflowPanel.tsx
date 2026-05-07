@@ -2,6 +2,9 @@ import { Bot, CheckCircle2, ClipboardList, Sparkles, Wrench } from "lucide-react
 import type { RepairAdvice } from "../../types";
 import type { RepairDamage, RepairDamageId } from "../../data/repairLab";
 import { repairDamages, repairPrinciples, repairWorkflowSteps } from "../../data/repairLab";
+import AIGeneratingButton from "../ai/AIGeneratingButton";
+import AIOutputBox from "../ai/AIOutputBox";
+import MarkdownText from "../ai/MarkdownText";
 
 type RepairWorkflowPanelProps = {
   selectedDamage: RepairDamage;
@@ -173,14 +176,21 @@ export default function RepairWorkflowPanel({
             </button>
           ))}
         </div>
-        <button type="button" onClick={onGenerateAdvice} disabled={!canGenerate} className="btn-primary mt-5 w-full px-4 py-3 text-sm disabled:opacity-50">
-          <Bot size={17} aria-hidden="true" />
-          {adviceLoading ? "正在生成建议" : "生成保护建议"}
-        </button>
+        <AIGeneratingButton
+          icon={Bot}
+          label="生成保护建议"
+          loading={adviceLoading}
+          loadingLabel="正在生成建议"
+          onClick={onGenerateAdvice}
+          disabled={!canGenerate}
+          variant="primary"
+          className="mt-5 w-full px-4 py-3 text-sm"
+        />
         {repairAdvice ? (
           <div className="mt-4 rounded-2xl border border-jade-500/18 bg-jade-500/10 p-4 text-sm leading-7 text-slate-700">
-            <p className="font-semibold text-ink-950">已生成AI建议</p>
-            <p className="mt-2">{repairAdvice.advice}</p>
+            <AIOutputBox title={<p className="font-semibold text-ink-950">已生成AI建议</p>}>
+              <MarkdownText text={repairAdvice.advice} />
+            </AIOutputBox>
             <p className="mt-2 text-xs text-slate-500">学生选择原则：{selectedPrinciples.map((item) => item.name).join("、")}</p>
             <button type="button" onClick={onComplete} className="btn-secondary mt-4 w-full px-3 py-2 text-xs">
               完成探究任务

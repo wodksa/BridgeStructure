@@ -1,6 +1,8 @@
 import { ArrowRight, CheckCircle2, ScanLine } from "lucide-react";
 import type { RepairAdvice } from "../../types";
 import type { RepairDamage } from "../../data/repairLab";
+import AIOutputBox from "../ai/AIOutputBox";
+import MarkdownText from "../ai/MarkdownText";
 
 type RepairComparisonPanelProps = {
   damage: RepairDamage;
@@ -56,9 +58,13 @@ export default function RepairComparisonPanel({ damage, repairAdvice }: RepairCo
               监测中
             </span>
           </div>
-          <p className="mt-4 text-sm leading-7 text-slate-700">
-            {repairAdvice ? `${damage.afterState} 注意：${repairAdvice.caution}` : "生成保护建议后，这里会呈现保护后的课堂状态。"}
-          </p>
+          {repairAdvice ? (
+            <AIOutputBox className="mt-4" maxHeightClassName="max-h-[180px]">
+              <MarkdownText text={`${damage.afterState} 注意：${repairAdvice.caution}`} />
+            </AIOutputBox>
+          ) : (
+            <p className="mt-4 text-sm leading-7 text-slate-700">生成保护建议后，这里会呈现保护后的课堂状态。</p>
+          )}
         </div>
       </div>
     </div>

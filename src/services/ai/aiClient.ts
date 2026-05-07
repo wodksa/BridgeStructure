@@ -25,6 +25,8 @@ function buildMockStatus(error?: string): AiStatusResponse {
   return {
     currentProvider: "mock",
     availableProviders: ["mock", "openai-compatible", "anthropic-compatible"],
+    runtimeMode: "local",
+    configReadonly: false,
     openaiCompatible: {
       configured: false,
       baseUrl: "https://api.openai.com/v1",
@@ -73,6 +75,7 @@ function normalizeAiStatus(value: unknown, error?: string): AiStatusResponse {
     return fallback;
   }
 
+  const runtimeMode = value.runtimeMode === "vercel" ? "vercel" : "local";
   const currentProvider = isProviderName(value.currentProvider)
     ? value.currentProvider
     : isProviderName(value.defaultProvider)
@@ -96,6 +99,9 @@ function normalizeAiStatus(value: unknown, error?: string): AiStatusResponse {
   return {
     currentProvider,
     availableProviders: availableProviders.length ? availableProviders : fallback.availableProviders,
+    runtimeMode,
+    configReadonly: readBoolean(value.configReadonly, runtimeMode === "vercel"),
+    forceMock: readBoolean(value.forceMock),
     openaiCompatible: {
       configured: readBoolean(openaiCompatible.configured, readBoolean(value.openaiCompatibleConfigured)),
       baseUrl: readString(openaiCompatible.baseUrl, "https://api.openai.com/v1"),
@@ -185,6 +191,10 @@ export async function getAiStatus(options?: AiClientRequestOptions): Promise<AiS
 export async function chatWithAi(request: AiChatRequest, options?: AiClientRequestOptions): Promise<AiChatResponse> {
   const provider = request.provider ?? getSelectedAiProvider();
 
+  if (provider === "mock") {
+    return createMockChatResponse({ ...request, provider: "mock" });
+  }
+
   const { signal, cleanup } = makeAbortSignal(options);
 
   try {
@@ -215,7 +225,7 @@ export async function chatWithAi(request: AiChatRequest, options?: AiClientReque
   }
 }
 
-export async function testAiConnection(provider: AiProviderName, options?: AiClientRequestOptions) {
+export async function testAiConnection(provider: AiProviderName, options?: AiClientRequestOptions, forceMock = false) {
   const { signal, cleanup } = makeAbortSignal(options);
 
   try {
@@ -225,7 +235,7 @@ export async function testAiConnection(provider: AiProviderName, options?: AiCli
         accept: "application/json",
         "content-type": "application/json",
       },
-      body: JSON.stringify({ provider }),
+      body: JSON.stringify({ provider, forceMock }),
       signal,
     });
 

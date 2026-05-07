@@ -85,7 +85,7 @@ export default function HomePage() {
                 <span className="text-sm font-semibold text-bronze-300">数字孪生课堂</span>
                 <Sparkles className="text-jade-300" size={19} aria-hidden="true" />
               </div>
-              <div className="mt-8 h-40 rounded-t-[10rem] border-[18px] border-bronze-300/55 border-b-0" />
+              <div className="mt-7 h-32 rounded-t-[10rem] border-[16px] border-bronze-300/55 border-b-0" />
               <div className="-mt-3 h-3 rounded-full bg-gradient-to-r from-transparent via-rice-100/70 to-transparent" />
               <div className="mt-6 grid grid-cols-3 gap-3 text-center text-xs text-slate-300">
                 {["桥面", "栏杆", "桥墩"].map((label) => (
@@ -94,18 +94,18 @@ export default function HomePage() {
                   </span>
                 ))}
               </div>
-            </div>
-            <div className="absolute bottom-12 left-4 right-16 grid gap-3">
+              <div className="mt-5 grid gap-2">
               {["AI讲解已就绪", "结构部件可拆解", "受力路径可追踪"].map((item, index) => (
                 <div
                   key={item}
-                  className="ml-auto flex w-[78%] items-center gap-3 rounded-2xl border border-rice-100/14 bg-rice-100/10 px-4 py-3 text-sm text-slate-200 backdrop-blur"
-                  style={{ marginRight: `${index * 34}px` }}
+                    className="flex items-center gap-3 rounded-xl border border-rice-100/14 bg-rice-100/10 px-4 py-2.5 text-sm text-slate-200 backdrop-blur"
+                    style={{ width: `${96 - index * 8}%` }}
                 >
                   <span className="h-2.5 w-2.5 rounded-full bg-jade-300 shadow-glow" />
                   {item}
                 </div>
               ))}
+              </div>
             </div>
           </div>
         </div>

@@ -3,6 +3,9 @@ import { useEffect, useState } from "react";
 import type { BridgePartDetail } from "../../data/bridgeParts";
 import { generateExplanation } from "../../services/aiTutorService";
 import type { TutorAnswer } from "../../types";
+import AIGeneratingButton from "../ai/AIGeneratingButton";
+import AIOutputBox from "../ai/AIOutputBox";
+import MarkdownText from "../ai/MarkdownText";
 
 type StructureInfoPanelProps = {
   part: BridgePartDetail;
@@ -67,26 +70,29 @@ export default function StructureInfoPanel({ part }: StructureInfoPanelProps) {
           </div>
         </div>
 
-        <button
-          type="button"
+        <AIGeneratingButton
+          icon={Bot}
+          label="AI 教学提示"
+          loading={aiLoading}
+          loadingLabel="正在生成AI教学提示"
           onClick={() => void handleAiExplanation()}
-          disabled={aiLoading}
-          className="btn-primary mt-5 w-full px-4 py-3 text-sm disabled:opacity-60"
-        >
-          <Bot size={17} aria-hidden="true" />
-          {aiLoading ? "正在生成AI教学提示" : "AI 教学提示"}
-        </button>
+          variant="primary"
+          className="mt-5 w-full px-4 py-3 text-sm"
+        />
       </div>
 
       {showAiExplanation ? (
-        <div className="rounded-2xl border border-jade-500/22 bg-jade-500/10 p-5">
-          <div className="flex items-center gap-2 text-ink-950">
-            <Sparkles size={18} aria-hidden="true" />
-            <h3 className="font-semibold">AI 助教教学提示</h3>
-          </div>
-          <p className="mt-3 whitespace-pre-line text-sm leading-7 text-slate-700">
-            {aiLoading ? "正在根据当前部件生成教学化讲解..." : aiExplanation?.answer ?? part.teachingPrompt}
-          </p>
+        <div className="rounded-2xl border border-jade-500/22 bg-jade-500/10 p-5 lg:self-start">
+          <AIOutputBox
+            title={
+              <div className="flex items-center gap-2 text-ink-950">
+                <Sparkles size={18} aria-hidden="true" />
+                <h3 className="font-semibold">AI 助教教学提示</h3>
+              </div>
+            }
+          >
+            <MarkdownText text={aiLoading ? "正在根据当前部件生成教学化讲解..." : aiExplanation?.answer ?? part.teachingPrompt} />
+          </AIOutputBox>
           {aiExplanation?.aiMeta?.fallbackUsed ? (
             <p className="mt-3 rounded-xl border border-bronze-500/18 bg-bronze-500/10 p-3 text-xs leading-6 text-slate-700">
               真实 API 暂不可用，已切换为本地教学示例回复。

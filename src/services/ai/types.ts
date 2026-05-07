@@ -55,6 +55,9 @@ export type AiChatResponse = {
 export type AiStatusResponse = {
   currentProvider: AiProviderName;
   availableProviders: AiProviderName[];
+  runtimeMode?: "local" | "vercel";
+  configReadonly?: boolean;
+  forceMock?: boolean;
   openaiCompatible: {
     configured: boolean;
     baseUrl: string;
@@ -86,6 +89,7 @@ export type AiClientRequestOptions = {
 
 export type AiConfigRequest = {
   provider: AiProviderName;
+  forceMock?: boolean;
   openaiCompatible?: {
     baseUrl?: string;
     model?: string;

@@ -2,9 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
-import { createMockChatResponse } from "../src/services/ai/mockProvider";
-import { buildPromptedMessages } from "../src/services/ai/promptTemplates";
-import { sanitizeAiError } from "../src/services/ai/safety";
+import { createMockChatResponse } from "../src/services/ai/mockProvider.js";
+import { buildPromptedMessages } from "../src/services/ai/promptTemplates.js";
+import { sanitizeAiError } from "../src/services/ai/safety.js";
 import type {
   AiChatRequest,
   AiChatResponse,
@@ -14,7 +14,7 @@ import type {
   AiStatusResponse,
   AiTestResponse,
   AiUsage,
-} from "../src/services/ai/types";
+} from "../src/services/ai/types.js";
 
 type StoredProviderConfig = {
   baseUrl: string;
@@ -25,6 +25,7 @@ type StoredProviderConfig = {
 
 type RuntimeAiConfig = {
   currentProvider: AiProviderName;
+  forceMock?: boolean;
   openaiCompatible: StoredProviderConfig;
   anthropic: StoredProviderConfig;
   lastCall: AiStatusResponse["lastCall"];
@@ -49,8 +50,27 @@ dotenv.config({ path: path.join(projectRoot, ".env.local"), override: true });
 
 let runtimeConfig = loadInitialConfig();
 
+function getRuntimeMode() {
+  return process.env.VERCEL || process.env.VERCEL_ENV ? "vercel" : "local";
+}
+
+function isReadonlyRuntimeConfig() {
+  return getRuntimeMode() === "vercel" || process.env.AI_CONFIG_READONLY === "true";
+}
+
 function trimTrailingSlash(value: string) {
   return value.trim().replace(/\/+$/, "");
+}
+
+function firstEnv(...names: string[]) {
+  for (const name of names) {
+    const value = process.env[name]?.trim();
+    if (value) {
+      return value;
+    }
+  }
+
+  return "";
 }
 
 function readNumber(value: string | undefined, fallback: number) {
@@ -91,32 +111,74 @@ function maskApiKey(apiKey?: string) {
   return `${prefix}****${suffix}`;
 }
 
+function selectConfiguredProvider(
+  requestedProvider: AiProviderName,
+  openaiCompatible: StoredProviderConfig,
+  anthropic: StoredProviderConfig,
+  forceMock = false,
+) {
+  if (forceMock && requestedProvider === "mock") {
+    return "mock";
+  }
+
+  if (requestedProvider === "openai-compatible") {
+    return openaiCompatible.apiKey ? "openai-compatible" : "mock";
+  }
+
+  if (requestedProvider === "anthropic-compatible") {
+    return anthropic.apiKey ? "anthropic-compatible" : "mock";
+  }
+
+  if (openaiCompatible.apiKey) {
+    return "openai-compatible";
+  }
+
+  if (anthropic.apiKey) {
+    return "anthropic-compatible";
+  }
+
+  return "mock";
+}
+
 function buildEnvConfig(): RuntimeAiConfig {
   const requestedProvider = readProvider(process.env.AI_DEFAULT_PROVIDER) ?? "mock";
   const openaiCompatible: StoredProviderConfig = {
-    apiKey: process.env.OPENAI_COMPATIBLE_API_KEY || undefined,
-    baseUrl: trimTrailingSlash(process.env.OPENAI_COMPATIBLE_BASE_URL || defaultOpenAiBaseUrl),
-    model: process.env.OPENAI_COMPATIBLE_MODEL || "gpt-4o-mini",
+    apiKey:
+      firstEnv("OPENAI_COMPATIBLE_API_KEY", "OPENAI_API_KEY", "OPENAI_KEY") ||
+      undefined,
+    baseUrl: trimTrailingSlash(
+      firstEnv("OPENAI_COMPATIBLE_BASE_URL", "OPENAI_BASE_URL", "OPENAI_API_BASE_URL") || defaultOpenAiBaseUrl,
+    ),
+    model: firstEnv("OPENAI_COMPATIBLE_MODEL", "OPENAI_MODEL") || "gpt-4o-mini",
   };
   const anthropic: StoredProviderConfig = {
-    apiKey: process.env.ANTHROPIC_API_KEY || undefined,
-    baseUrl: trimTrailingSlash(process.env.ANTHROPIC_BASE_URL || defaultAnthropicBaseUrl),
-    model: process.env.ANTHROPIC_MODEL || "",
-    version: process.env.ANTHROPIC_VERSION || defaultAnthropicVersion,
+    apiKey:
+      firstEnv("ANTHROPIC_API_KEY", "ANTHROPIC_COMPATIBLE_API_KEY", "CLAUDE_API_KEY") ||
+      undefined,
+    baseUrl: trimTrailingSlash(
+      firstEnv("ANTHROPIC_BASE_URL", "ANTHROPIC_COMPATIBLE_BASE_URL", "ANTHROPIC_API_BASE_URL") ||
+        defaultAnthropicBaseUrl,
+    ),
+    model: firstEnv("ANTHROPIC_MODEL", "ANTHROPIC_COMPATIBLE_MODEL", "CLAUDE_MODEL"),
+    version: firstEnv("ANTHROPIC_VERSION", "ANTHROPIC_COMPATIBLE_VERSION") || defaultAnthropicVersion,
   };
-  const currentProvider =
-    requestedProvider === "openai-compatible" && !openaiCompatible.apiKey
-      ? "mock"
-      : requestedProvider === "anthropic-compatible" && !anthropic.apiKey
-        ? "mock"
-        : requestedProvider;
 
   return {
-    currentProvider,
+    currentProvider: selectConfiguredProvider(
+      requestedProvider,
+      openaiCompatible,
+      anthropic,
+      process.env.AI_FORCE_MOCK === "true",
+    ),
+    forceMock: process.env.AI_FORCE_MOCK === "true",
     openaiCompatible,
     anthropic,
     lastCall: null,
   };
+}
+
+function resolveActiveProvider(config: RuntimeAiConfig, requestedProvider = config.currentProvider) {
+  return selectConfiguredProvider(requestedProvider, config.openaiCompatible, config.anthropic, config.forceMock);
 }
 
 function normalizeStoredConfig(value: Partial<RuntimeAiConfig> | null): RuntimeAiConfig {
@@ -125,8 +187,9 @@ function normalizeStoredConfig(value: Partial<RuntimeAiConfig> | null): RuntimeA
     return envConfig;
   }
 
-  return {
+  const normalized: RuntimeAiConfig = {
     currentProvider: readProvider(value.currentProvider) ?? envConfig.currentProvider,
+    forceMock: value.forceMock ?? envConfig.forceMock,
     openaiCompatible: {
       ...envConfig.openaiCompatible,
       ...(value.openaiCompatible ?? {}),
@@ -144,10 +207,19 @@ function normalizeStoredConfig(value: Partial<RuntimeAiConfig> | null): RuntimeA
     },
     lastCall: value.lastCall ?? null,
   };
+
+  return {
+    ...normalized,
+    currentProvider: resolveActiveProvider(normalized),
+  };
 }
 
 function loadInitialConfig(): RuntimeAiConfig {
   try {
+    if (isReadonlyRuntimeConfig()) {
+      return buildEnvConfig();
+    }
+
     if (!fs.existsSync(runtimeConfigPath)) {
       return buildEnvConfig();
     }
@@ -160,12 +232,22 @@ function loadInitialConfig(): RuntimeAiConfig {
 }
 
 function saveRuntimeConfig(config: RuntimeAiConfig) {
+  runtimeConfig = config;
+
+  if (isReadonlyRuntimeConfig()) {
+    return;
+  }
+
   fs.mkdirSync(path.dirname(runtimeConfigPath), { recursive: true });
   fs.writeFileSync(runtimeConfigPath, JSON.stringify(config, null, 2), "utf8");
-  runtimeConfig = config;
 }
 
 function resetRuntimeConfig() {
+  if (isReadonlyRuntimeConfig()) {
+    runtimeConfig = buildEnvConfig();
+    return runtimeConfig;
+  }
+
   if (fs.existsSync(runtimeConfigPath)) {
     fs.unlinkSync(runtimeConfigPath);
   }
@@ -350,8 +432,11 @@ async function callAnthropicCompatible(request: AiChatRequest, config: StoredPro
 
 export function getAiStatus(): AiStatusResponse {
   return {
-    currentProvider: runtimeConfig.currentProvider,
+    currentProvider: resolveActiveProvider(runtimeConfig),
     availableProviders: providerNames,
+    runtimeMode: getRuntimeMode(),
+    configReadonly: isReadonlyRuntimeConfig(),
+    forceMock: runtimeConfig.forceMock === true,
     openaiCompatible: {
       configured: Boolean(runtimeConfig.openaiCompatible.apiKey),
       baseUrl: runtimeConfig.openaiCompatible.baseUrl,
@@ -375,9 +460,14 @@ export function updateAiConfig(request: AiConfigRequest) {
     throw new Error("Provider 必须是 mock、openai-compatible 或 anthropic-compatible。");
   }
 
+  if (isReadonlyRuntimeConfig() && (request.openaiCompatible?.apiKey?.trim() || request.anthropic?.apiKey?.trim())) {
+    throw new Error("公网部署模式不接收浏览器提交的 API Key，请在 Vercel 环境变量中配置密钥。");
+  }
+
   const nextConfig: RuntimeAiConfig = {
     ...runtimeConfig,
     currentProvider: provider,
+    forceMock: provider === "mock" ? request.forceMock === true : false,
     openaiCompatible: { ...runtimeConfig.openaiCompatible },
     anthropic: { ...runtimeConfig.anthropic },
   };
@@ -410,7 +500,11 @@ export function updateAiConfig(request: AiConfigRequest) {
   }
 
   if (provider !== "mock" && !providerConfiguredWithConfig(provider, nextConfig)) {
-    throw new Error("选择真实 Provider 时需要先配置 API Key。");
+    throw new Error(
+      isReadonlyRuntimeConfig()
+        ? "选择真实 Provider 时需要先在 Vercel 环境变量中配置 API Key。"
+        : "选择真实 Provider 时需要先配置 API Key。",
+    );
   }
 
   saveRuntimeConfig(nextConfig);
@@ -430,8 +524,27 @@ export function resetAiConfig() {
   return getAiStatus();
 }
 
+function parseTestRequest(value: unknown) {
+  if (value && typeof value === "object") {
+    const body = value as Partial<AiConfigRequest>;
+    return {
+      provider: readProvider(body.provider) ?? runtimeConfig.currentProvider,
+      forceMock: body.forceMock === true,
+    };
+  }
+
+  return {
+    provider: readProvider(value) ?? runtimeConfig.currentProvider,
+    forceMock: false,
+  };
+}
+
 export async function testAiConnection(providerFromRequest?: unknown): Promise<AiTestResponse> {
-  const provider = readProvider(providerFromRequest) ?? runtimeConfig.currentProvider;
+  const testRequest = parseTestRequest(providerFromRequest);
+  const provider =
+    testRequest.forceMock && testRequest.provider === "mock"
+      ? "mock"
+      : resolveActiveProvider(runtimeConfig, testRequest.provider);
 
   if (provider === "mock") {
     const reply = "AI 连接成功";
@@ -488,7 +601,7 @@ export async function testAiConnection(providerFromRequest?: unknown): Promise<A
 }
 
 export async function handleAiChat(request: AiChatRequest): Promise<AiChatResponse> {
-  const provider = request.provider ?? runtimeConfig.currentProvider;
+  const provider = resolveActiveProvider(runtimeConfig, request.provider ?? runtimeConfig.currentProvider);
 
   if (provider === "mock") {
     const response = createMockChatResponse({ ...request, provider: "mock" });

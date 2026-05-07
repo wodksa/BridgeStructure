@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+.runtime
+.playwright-mcp
+.cache
+.vite
+dist
+node_modules
+server/config/runtime-ai-config.json
+*.png
+桥梁.glb

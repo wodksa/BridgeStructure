@@ -10,6 +10,9 @@ import {
 } from "../../data/forceExperiment";
 import { generateExplanation } from "../../services/aiTutorService";
 import type { TutorAnswer } from "../../types";
+import AIGeneratingButton from "../ai/AIGeneratingButton";
+import AIOutputBox from "../ai/AIOutputBox";
+import MarkdownText from "../ai/MarkdownText";
 
 type ForceExplanationPanelProps = {
   loadSize: ForceLoadSize;
@@ -69,18 +72,24 @@ export default function ForceExplanationPanel({
             <p className="text-sm font-semibold text-jade-300">为什么更稳定</p>
             <p className="mt-2 text-sm leading-7 text-slate-300">{bridge.stabilityExplanation}</p>
           </div>
-          <button type="button" onClick={() => void handleGenerateAiExplanation()} disabled={aiLoading} className="btn-secondary px-4 py-3 text-sm disabled:opacity-60">
-            <Bot size={16} aria-hidden="true" />
-            {aiLoading ? "正在生成AI解释" : "生成AI实验解释"}
-          </button>
+          <AIGeneratingButton
+            icon={Bot}
+            label="生成AI实验解释"
+            loading={aiLoading}
+            loadingLabel="正在生成AI解释"
+            onClick={() => void handleGenerateAiExplanation()}
+            className="px-4 py-3 text-sm"
+          />
           {aiExplanation ? (
-            <div className="rounded-2xl border border-jade-300/16 bg-jade-300/8 p-4">
-              <p className="text-sm font-semibold text-jade-300">AI实验解释</p>
-              <p className="mt-2 whitespace-pre-line text-sm leading-7 text-slate-300">{aiExplanation.answer}</p>
+            <AIOutputBox
+              tone="dark"
+              title={<p className="text-sm font-semibold text-jade-300">AI实验解释</p>}
+            >
+              <MarkdownText text={aiExplanation.answer} className="text-slate-300" />
               {aiExplanation.aiMeta?.fallbackUsed ? (
                 <p className="mt-3 text-xs leading-6 text-slate-400">真实 API 暂不可用，已切换为本地教学示例回复。</p>
               ) : null}
-            </div>
+            </AIOutputBox>
           ) : null}
         </div>
       </div>

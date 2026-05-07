@@ -14,7 +14,6 @@ import {
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { tutorLevelOptions, tutorQuickQuestions } from "../../data/aiTutorMock";
-import AIProviderSettings from "./AIProviderSettings";
 import {
   askTutor,
   formatTutorAnswer,
@@ -28,6 +27,10 @@ import {
 } from "../../services/aiTutorService";
 import type { AiRuntimeMeta } from "../../services/ai";
 import { recordAiTutorQuestion } from "../../store/learningStore";
+import AIGeneratingButton from "./AIGeneratingButton";
+import AIProviderSettings from "./AIProviderSettings";
+import AIOutputBox from "./AIOutputBox";
+import MarkdownText from "./MarkdownText";
 
 type AITutorPanelMode = "page" | "floating" | "embedded";
 
@@ -46,6 +49,8 @@ type TutorMessage = {
   tags?: string[];
   aiMeta?: AiRuntimeMeta;
 };
+
+type LoadingAction = "ask" | "explanation" | "quiz" | "suggestion" | "repair" | null;
 
 const contextLabels: Record<NonNullable<TutorContext["source"]>, string> = {
   course: "课程学习页",
@@ -82,65 +87,71 @@ function AssistantMessage({ message, copied, onCopy }: { message: TutorMessage; 
   const aiMeta = message.response?.aiMeta ?? message.aiMeta;
 
   return (
-    <div className="ai-glow-message max-w-[92%] rounded-2xl border border-rice-100/12 bg-rice-100/8 px-4 py-3 text-sm leading-7 text-slate-200">
+    <div className="w-full max-w-[min(100%,46rem)]">
       {message.response ? (
-        <div className="space-y-3">
-          <div>
-            <p className="text-xs font-semibold tracking-[0.16em] text-bronze-300">{message.response.topicTitle}</p>
-            <p className="mt-2 text-slate-200">{message.response.answer}</p>
-          </div>
-          <div className="rounded-xl border border-jade-300/16 bg-jade-300/8 p-3">
-            <p className="flex items-center gap-2 text-xs font-semibold text-jade-300">
-              <Lightbulb size={14} aria-hidden="true" />
-              类比
-            </p>
-            <p className="mt-1 text-slate-300">{message.response.analogy}</p>
-          </div>
-          <div className="rounded-xl border border-bronze-300/16 bg-bronze-300/8 p-3">
-            <p className="text-xs font-semibold text-bronze-300">思考问题</p>
-            <p className="mt-1 text-slate-300">{message.response.thinkingQuestion}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {message.response.knowledgeTags.map((tag) => (
-              <span key={tag} className="rounded-full bg-rice-100/10 px-2.5 py-1 text-xs text-rice-100">
-                {tag}
-              </span>
-            ))}
-          </div>
-          {message.response.recommendedRoute && message.response.recommendedAction ? (
-            <Link to={message.response.recommendedRoute} className="btn-secondary w-fit px-3 py-2 text-xs">
-              {message.response.recommendedAction}
-            </Link>
-          ) : null}
-          <p className="flex gap-2 rounded-xl border border-rice-100/10 bg-ink-950/42 p-3 text-xs leading-6 text-slate-400">
-            <CheckCircle2 className="mt-1 shrink-0 text-jade-300" size={14} aria-hidden="true" />
-            {message.response.safetyNote}
-          </p>
-          {aiMeta ? (
-            <p className="rounded-xl border border-rice-100/10 bg-rice-100/6 p-3 text-xs leading-6 text-slate-400">
-              服务状态：{aiMeta.provider === "mock" ? "本地教学示例" : aiMeta.model}
-              {aiMeta.fallbackUsed ? "，真实 API 暂不可用，已切换为本地教学示例回复。" : "，已由服务端代理安全返回。"}
-            </p>
-          ) : null}
-        </div>
-      ) : (
-        <div className="space-y-3">
-          <p className="whitespace-pre-line text-slate-200">{message.text}</p>
-          {message.tags?.length ? (
+        <AIOutputBox
+          tone="dark"
+          maxHeightClassName="max-h-[300px]"
+          className="ai-glow-message"
+          title={<p className="text-xs font-semibold tracking-[0.16em] text-bronze-300">{message.response.topicTitle}</p>}
+        >
+          <div className="space-y-3">
+            <MarkdownText text={message.response.answer} className="text-slate-200" />
+            <div className="rounded-xl border border-jade-300/16 bg-jade-300/8 p-3">
+              <p className="flex items-center gap-2 text-xs font-semibold text-jade-300">
+                <Lightbulb size={14} aria-hidden="true" />
+                类比
+              </p>
+              <p className="mt-1 text-slate-300">{message.response.analogy}</p>
+            </div>
+            <div className="rounded-xl border border-bronze-300/16 bg-bronze-300/8 p-3">
+              <p className="text-xs font-semibold text-bronze-300">思考问题</p>
+              <p className="mt-1 text-slate-300">{message.response.thinkingQuestion}</p>
+            </div>
             <div className="flex flex-wrap gap-2">
-              {message.tags.map((tag) => (
+              {message.response.knowledgeTags.map((tag) => (
                 <span key={tag} className="rounded-full bg-rice-100/10 px-2.5 py-1 text-xs text-rice-100">
                   {tag}
                 </span>
               ))}
             </div>
-          ) : null}
-          {aiMeta ? (
-            <p className="rounded-xl border border-rice-100/10 bg-rice-100/6 p-3 text-xs leading-6 text-slate-400">
-              服务状态：{aiMeta.fallbackUsed ? "已切换为本地教学示例回复" : `${aiMeta.model} 已返回`}
+            {message.response.recommendedRoute && message.response.recommendedAction ? (
+              <Link to={message.response.recommendedRoute} className="btn-secondary w-fit px-3 py-2 text-xs">
+                {message.response.recommendedAction}
+              </Link>
+            ) : null}
+            <p className="flex gap-2 rounded-xl border border-rice-100/10 bg-ink-950/42 p-3 text-xs leading-6 text-slate-400">
+              <CheckCircle2 className="mt-1 shrink-0 text-jade-300" size={14} aria-hidden="true" />
+              {message.response.safetyNote}
             </p>
-          ) : null}
-        </div>
+            {aiMeta ? (
+              <p className="rounded-xl border border-rice-100/10 bg-rice-100/6 p-3 text-xs leading-6 text-slate-400">
+                服务状态：{aiMeta.provider === "mock" ? "本地教学示例" : aiMeta.model}
+                {aiMeta.fallbackUsed ? "，真实 API 暂不可用，已切换为本地教学示例回复。" : "，已由服务端代理安全返回。"}
+              </p>
+            ) : null}
+          </div>
+        </AIOutputBox>
+      ) : (
+        <AIOutputBox tone="dark" maxHeightClassName="max-h-[300px]" className="ai-glow-message">
+          <div className="space-y-3">
+            <MarkdownText text={message.text ?? ""} className="text-slate-200" />
+            {message.tags?.length ? (
+              <div className="flex flex-wrap gap-2">
+                {message.tags.map((tag) => (
+                  <span key={tag} className="rounded-full bg-rice-100/10 px-2.5 py-1 text-xs text-rice-100">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+            {aiMeta ? (
+              <p className="rounded-xl border border-rice-100/10 bg-rice-100/6 p-3 text-xs leading-6 text-slate-400">
+                服务状态：{aiMeta.fallbackUsed ? "已切换为本地教学示例回复" : `${aiMeta.model} 已返回`}
+              </p>
+            ) : null}
+          </div>
+        </AIOutputBox>
       )}
       <button
         type="button"
@@ -165,6 +176,7 @@ export default function AITutorPanel({
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<TutorMessage[]>(() => [getInitialMessage(context)]);
   const [loading, setLoading] = useState(false);
+  const [activeLoadingAction, setActiveLoadingAction] = useState<LoadingAction>(null);
   const [loadingLabel, setLoadingLabel] = useState("正在请求AI助教服务...");
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const [lastAiMeta, setLastAiMeta] = useState<AiRuntimeMeta | null>(null);
@@ -195,6 +207,7 @@ export default function AITutorPanel({
 
     setQuestion("");
     setLoading(true);
+    setActiveLoadingAction("ask");
     setLoadingLabel("正在请求AI助教服务...");
     setMessages((current) => [
       ...current,
@@ -221,6 +234,7 @@ export default function AITutorPanel({
       addAssistantText("AI 服务暂时不可用，系统已切换为本地教学示例回复。请稍后再试，或继续围绕课程知识点提问。", ["本地兜底", "教学辅助"]);
     } finally {
       setLoading(false);
+      setActiveLoadingAction(null);
     }
   };
 
@@ -248,6 +262,7 @@ export default function AITutorPanel({
     }
 
     setLoading(true);
+    setActiveLoadingAction("explanation");
     setLoadingLabel("正在生成分层讲解...");
     try {
       const response = await generateExplanation(topic, level);
@@ -264,6 +279,7 @@ export default function AITutorPanel({
       addAssistantText("分层讲解暂时无法连接真实 AI，已保留本地教学示例回复。", ["本地兜底"]);
     } finally {
       setLoading(false);
+      setActiveLoadingAction(null);
     }
   };
 
@@ -273,6 +289,7 @@ export default function AITutorPanel({
     }
 
     setLoading(true);
+    setActiveLoadingAction("quiz");
     setLoadingLabel("正在生成课堂小题...");
     try {
       const quiz = await generateQuiz(topic);
@@ -286,6 +303,7 @@ export default function AITutorPanel({
       addAssistantText("课堂小题生成暂时不可用，已切换为本地题目模板。", ["本地兜底"]);
     } finally {
       setLoading(false);
+      setActiveLoadingAction(null);
     }
   };
 
@@ -295,6 +313,7 @@ export default function AITutorPanel({
     }
 
     setLoading(true);
+    setActiveLoadingAction("suggestion");
     setLoadingLabel("正在生成学习建议...");
     try {
       const suggestion = await generateLearningSuggestion(context?.progress ?? 0);
@@ -308,6 +327,7 @@ export default function AITutorPanel({
       addAssistantText("学习建议生成暂时不可用，已切换为本地学习路径建议。", ["本地兜底"]);
     } finally {
       setLoading(false);
+      setActiveLoadingAction(null);
     }
   };
 
@@ -317,6 +337,7 @@ export default function AITutorPanel({
     }
 
     setLoading(true);
+    setActiveLoadingAction("repair");
     setLoadingLabel("正在生成修复探究建议...");
     try {
       const advice = await generateRepairAdvice(topic.includes("裂缝") ? "石材裂缝" : topic);
@@ -330,6 +351,7 @@ export default function AITutorPanel({
       addAssistantText("修复建议生成暂时不可用，已切换为本地保护原则示例。", ["本地兜底"]);
     } finally {
       setLoading(false);
+      setActiveLoadingAction(null);
     }
   };
 
@@ -474,23 +496,43 @@ export default function AITutorPanel({
 
         <div className="border-b border-rice-100/10 px-5 py-3">
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={loading} onClick={() => void handleGenerateExplanation()} className="btn-secondary px-3 py-2 text-xs disabled:opacity-60">
-              <BrainCircuit size={14} aria-hidden="true" />
-              讲解当前主题
-            </button>
-            <button type="button" disabled={loading} onClick={() => void handleGenerateQuiz()} className="btn-secondary px-3 py-2 text-xs disabled:opacity-60">
-              <Wand2 size={14} aria-hidden="true" />
-              自动出题
-            </button>
-            <button type="button" disabled={loading} onClick={() => void handleGenerateSuggestion()} className="btn-secondary px-3 py-2 text-xs disabled:opacity-60">
-              <Sparkles size={14} aria-hidden="true" />
-              学习建议
-            </button>
+            <AIGeneratingButton
+              icon={BrainCircuit}
+              label="讲解当前主题"
+              loading={activeLoadingAction === "explanation"}
+              loadingLabel={loadingLabel}
+              disabled={loading}
+              onClick={() => void handleGenerateExplanation()}
+              className="px-3 py-2 text-xs"
+            />
+            <AIGeneratingButton
+              icon={Wand2}
+              label="自动出题"
+              loading={activeLoadingAction === "quiz"}
+              loadingLabel={loadingLabel}
+              disabled={loading}
+              onClick={() => void handleGenerateQuiz()}
+              className="px-3 py-2 text-xs"
+            />
+            <AIGeneratingButton
+              icon={Sparkles}
+              label="学习建议"
+              loading={activeLoadingAction === "suggestion"}
+              loadingLabel={loadingLabel}
+              disabled={loading}
+              onClick={() => void handleGenerateSuggestion()}
+              className="px-3 py-2 text-xs"
+            />
             {context?.source === "repair" ? (
-              <button type="button" disabled={loading} onClick={() => void handleGenerateRepairAdvice()} className="btn-secondary px-3 py-2 text-xs disabled:opacity-60">
-                <MessageSquareText size={14} aria-hidden="true" />
-                修复建议
-              </button>
+              <AIGeneratingButton
+                icon={MessageSquareText}
+                label="修复建议"
+                loading={activeLoadingAction === "repair"}
+                loadingLabel={loadingLabel}
+                disabled={loading}
+                onClick={() => void handleGenerateRepairAdvice()}
+                className="px-3 py-2 text-xs"
+              />
             ) : null}
           </div>
         </div>
@@ -512,7 +554,11 @@ export default function AITutorPanel({
           )}
           {loading ? (
             <div className="inline-flex items-center gap-2 rounded-2xl border border-rice-100/12 bg-rice-100/8 px-4 py-3 text-sm text-slate-300">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-jade-300" />
+              <span className="ai-loading-dots" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
               {loadingLabel}
             </div>
           ) : null}

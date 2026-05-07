@@ -188,6 +188,28 @@ select:focus-visible {
   background: rgba(255, 253, 247, 0.14);
 }
 
+.btn-ai-light {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(200, 164, 93, 0.26);
+  background: rgba(255, 253, 247, 0.9);
+  color: #1f2937;
+  font-weight: 700;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.07);
+  transition: transform 180ms ease, border-color 180ms ease, color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+}
+
+.btn-ai-light:hover {
+  transform: translateY(-1px);
+  border-color: rgba(47, 111, 115, 0.36);
+  background: #fffdf7;
+  color: #2f6f73;
+  box-shadow: 0 14px 30px rgba(47, 111, 115, 0.12);
+}
+
 .btn-ghost {
   display: inline-flex;
   align-items: center;
@@ -345,6 +367,71 @@ select:focus-visible {
     inset 0 0 36px rgba(103, 216, 208, 0.035);
 }
 
+.ai-output-box {
+  width: min(100%, 46rem);
+  max-width: 100%;
+  align-self: flex-start;
+}
+
+.ai-output-scroll {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(200, 164, 93, 0.55) rgba(255, 253, 247, 0.14);
+}
+
+.ai-output-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.ai-output-scroll::-webkit-scrollbar-track {
+  border-radius: 999px;
+  background: rgba(255, 253, 247, 0.12);
+}
+
+.ai-output-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(200, 164, 93, 0.55);
+}
+
+.ai-generating-button.is-generating {
+  position: relative;
+  overflow: hidden;
+}
+
+.ai-generating-button.is-generating::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+  background: linear-gradient(90deg, transparent, rgba(255, 253, 247, 0.24), transparent);
+  transform: translateX(-100%);
+  animation: aiButtonShimmer 1.25s ease-in-out infinite;
+}
+
+.ai-loading-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+}
+
+.ai-loading-dots span {
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.42;
+  animation: aiLoadingDot 950ms ease-in-out infinite;
+}
+
+.ai-loading-dots span:nth-child(2) {
+  animation-delay: 140ms;
+}
+
+.ai-loading-dots span:nth-child(3) {
+  animation-delay: 280ms;
+}
+
 .data-glow-card {
   transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
@@ -410,8 +497,28 @@ select:focus-visible {
 .visual-effects-off .data-glow-card:hover,
 .visual-effects-off .btn-primary:hover,
 .visual-effects-off .btn-secondary:hover,
+.visual-effects-off .btn-ai-light:hover,
 .visual-effects-off .btn-ghost:hover {
   transform: none;
+}
+
+@keyframes aiButtonShimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes aiLoadingDot {
+  0%,
+  100% {
+    opacity: 0.36;
+    transform: translateY(0);
+  }
+
+  50% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
 }
 
 @keyframes bridgeLineFlow {
@@ -495,7 +602,13 @@ select:focus-visible {
   .data-glow-card,
   .btn-primary,
   .btn-secondary,
+  .btn-ai-light,
   .btn-ghost {
     transition: none;
+  }
+
+  .ai-generating-button.is-generating::after,
+  .ai-loading-dots span {
+    animation: none;
   }
 }

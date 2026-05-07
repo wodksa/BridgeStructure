@@ -10,7 +10,13 @@
     "restart": "node scripts/restart-service.cjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "server": "tsx server/index.ts"
+    "server": "tsx server/index.ts",
+    "vercel:build": "vercel build",
+    "vercel:deploy": "vercel deploy --prod",
+    "vercel:logs": "vercel logs"
+  },
+  "engines": {
+    "node": "22.x"
   },
   "dependencies": {
     "dotenv": "^17.4.2",

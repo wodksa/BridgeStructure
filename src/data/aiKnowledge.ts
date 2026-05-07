@@ -1,4 +1,4 @@
-import type { AiKnowledgeTopic } from "../types";
+import type { AiKnowledgeTopic } from "../types/index.js";
 
 export const aiKnowledge: AiKnowledgeTopic[] = [
   {

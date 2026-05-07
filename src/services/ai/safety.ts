@@ -1,4 +1,4 @@
-import type { AiChatRequest } from "./types";
+import type { AiChatRequest } from "./types.js";
 
 const blockedPatterns = [
   /api\s*key/i,

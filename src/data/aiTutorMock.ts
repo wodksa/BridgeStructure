@@ -4,7 +4,7 @@ import type {
   RepairAdvice,
   TutorLevel,
   TutorTopic,
-} from "../types";
+} from "../types/index.js";
 
 export const tutorLevelOptions: Array<{ label: string; value: TutorLevel; description: string }> = [
   { label: "小学生能听懂", value: "primary", description: "用生活比喻说明结构作用" },

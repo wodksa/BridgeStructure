@@ -1,4 +1,4 @@
-import type { AiChatRequest, AiLearningLevel, AiMessage } from "./types";
+import type { AiChatRequest, AiLearningLevel, AiMessage } from "./types.js";
 
 const baseIdentity = [
   "你是《桥构智课》的 AI 古桥助教，面向学生讲解中国古代桥梁结构、赵州桥、拱桥受力、古桥保护与修复。",

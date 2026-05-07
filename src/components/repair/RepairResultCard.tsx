@@ -2,6 +2,8 @@ import { Award, BookOpen, CheckCircle2 } from "lucide-react";
 import type { RepairAdvice } from "../../types";
 import type { RepairDamage } from "../../data/repairLab";
 import { repairPrinciples } from "../../data/repairLab";
+import AIOutputBox from "../ai/AIOutputBox";
+import MarkdownText from "../ai/MarkdownText";
 
 type RepairResultCardProps = {
   damage: RepairDamage;
@@ -55,7 +57,9 @@ export default function RepairResultCard({
         </div>
         <div className="rounded-2xl border border-rice-100/12 bg-rice-100/8 p-4">
           <p className="text-sm font-semibold text-bronze-300">AI分析</p>
-          <p className="mt-2 text-sm leading-7 text-slate-300">{damage.aiAnalysis}</p>
+          <AIOutputBox tone="dark" maxHeightClassName="max-h-[220px]" className="mt-3">
+            <MarkdownText text={damage.aiAnalysis} className="text-slate-300" />
+          </AIOutputBox>
         </div>
         <div className="rounded-2xl border border-rice-100/12 bg-rice-100/8 p-4">
           <p className="text-sm font-semibold text-bronze-300">修复原则</p>

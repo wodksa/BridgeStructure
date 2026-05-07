@@ -1,5 +1,8 @@
 import { BrainCircuit, CheckCircle2, Clock3, Sparkles, Wand2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import AIGeneratingButton from "../components/ai/AIGeneratingButton";
+import AIOutputBox from "../components/ai/AIOutputBox";
+import MarkdownText from "../components/ai/MarkdownText";
 import QuizQuestionCard from "../components/quiz/QuizQuestionCard";
 import QuizResultPanel from "../components/quiz/QuizResultPanel";
 import { quizQuestions } from "../data/quiz";
@@ -357,21 +360,25 @@ export default function QuizPage() {
                   <span className="mt-4 block text-lg font-semibold text-ink-950">本地题库练习</span>
                   <span className="mt-2 block text-sm leading-7 text-slate-600">使用课程内置题库，离线稳定可用。</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => void startAiQuiz()}
-                  disabled={generating}
-                  className="rounded-2xl border border-bronze-500/24 bg-bronze-500/10 p-5 text-left transition hover:-translate-y-0.5 hover:border-bronze-500/38 disabled:cursor-wait disabled:opacity-70"
-                >
+                <div className="rounded-2xl border border-bronze-500/24 bg-bronze-500/10 p-5 transition hover:-translate-y-0.5 hover:border-bronze-500/38">
                   <Wand2 className="text-bronze-500" size={24} aria-hidden="true" />
                   <span className="mt-4 block text-lg font-semibold text-ink-950">AI生成练习</span>
                   <span className="mt-2 block text-sm leading-7 text-slate-600">通过后端代理生成题目，异常时自动回退本地题库。</span>
-                </button>
+                  <AIGeneratingButton
+                    icon={Wand2}
+                    label="开始生成"
+                    loading={generating}
+                    loadingLabel="正在生成AI练习"
+                    onClick={() => void startAiQuiz()}
+                    variant="light"
+                    className="mt-4 w-full px-4 py-3 text-sm"
+                  />
+                </div>
               </div>
               {generationNote ? (
-                <p className="mt-5 rounded-2xl border border-bronze-500/18 bg-bronze-500/10 p-4 text-sm leading-7 text-slate-700">
-                  {generationNote}
-                </p>
+                <AIOutputBox className="mt-5" maxHeightClassName="max-h-[160px]">
+                  <MarkdownText text={generationNote} />
+                </AIOutputBox>
               ) : null}
             </div>
 

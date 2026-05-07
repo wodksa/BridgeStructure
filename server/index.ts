@@ -33,7 +33,7 @@ app.post("/api/ai/config", (request, response) => {
 
 app.post("/api/ai/test", async (request, response) => {
   try {
-    response.json(await testAiConnection(request.body?.provider));
+    response.json(await testAiConnection(request.body));
   } catch {
     response.status(200).json({
       success: false,

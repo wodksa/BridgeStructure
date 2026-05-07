@@ -1,6 +1,8 @@
 import { ArrowRight, Bot, CheckCircle2, RotateCcw, Target, XCircle } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { LearningSuggestion, QuizAttemptRecord } from "../../types";
+import AIOutputBox from "../ai/AIOutputBox";
+import MarkdownText from "../ai/MarkdownText";
 
 type QuizResultPanelProps = {
   record: QuizAttemptRecord;
@@ -79,28 +81,36 @@ export default function QuizResultPanel({
             AI学习建议
           </p>
           {suggestionLoading ? (
-            <p className="mt-4 text-sm leading-7 text-slate-700">正在根据错题知识点生成学习建议...</p>
-          ) : aiSuggestion ? (
-            <div className="mt-4 text-sm leading-7 text-slate-700">
-              <p className="font-semibold text-ink-950">{aiSuggestion.summary}</p>
-              <ol className="mt-3 list-decimal space-y-2 pl-5">
-                {aiSuggestion.actions.map((action) => (
-                  <li key={action}>{action}</li>
-                ))}
-              </ol>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {aiSuggestion.knowledgeTags.map((tag) => (
-                  <span key={tag} className="rounded-full bg-jade-500/12 px-2.5 py-1 text-xs text-jade-600">
-                    {tag}
-                  </span>
-                ))}
-              </div>
-              {aiSuggestion.aiMeta?.fallbackUsed ? (
-                <p className="mt-4 rounded-xl border border-bronze-500/18 bg-bronze-500/10 p-3 text-xs leading-6 text-slate-700">
-                  真实 API 暂不可用，已切换为本地教学示例回复。
-                </p>
-              ) : null}
+            <div className="mt-4 inline-flex items-center gap-2 rounded-2xl border border-jade-500/18 bg-white/72 px-4 py-3 text-sm leading-7 text-slate-700">
+              <span className="ai-loading-dots" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+              正在根据错题知识点生成学习建议...
             </div>
+          ) : aiSuggestion ? (
+            <AIOutputBox className="mt-4" title={<MarkdownText text={aiSuggestion.summary} className="font-semibold text-ink-950" />}>
+              <div>
+                <ol className="list-decimal space-y-2 pl-5">
+                  {aiSuggestion.actions.map((action) => (
+                    <li key={action}>{action}</li>
+                  ))}
+                </ol>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {aiSuggestion.knowledgeTags.map((tag) => (
+                    <span key={tag} className="rounded-full bg-jade-500/12 px-2.5 py-1 text-xs text-jade-600">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+                {aiSuggestion.aiMeta?.fallbackUsed ? (
+                  <p className="mt-4 rounded-xl border border-bronze-500/18 bg-bronze-500/10 p-3 text-xs leading-6 text-slate-700">
+                    真实 API 暂不可用，已切换为本地教学示例回复。
+                  </p>
+                ) : null}
+              </div>
+            </AIOutputBox>
           ) : null}
         </div>
       </div>

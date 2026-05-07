@@ -1,4 +1,4 @@
-import { matchKnowledgeByKeyword } from "../../data/aiKnowledge";
+import { matchKnowledgeByKeyword } from "../../data/aiKnowledge.js";
 import {
   defaultQuizTemplate,
   fallbackTutorTopic,
@@ -6,7 +6,7 @@ import {
   repairAdviceRules,
   topicQuizTemplates,
   tutorTopics,
-} from "../../data/aiTutorMock";
+} from "../../data/aiTutorMock.js";
 import type {
   AiLearningReportText,
   AiTeachingAdvice,
@@ -19,9 +19,9 @@ import type {
   TutorContext,
   TutorLevel,
   TutorTopic,
-} from "../../types";
-import { buildSafetyRefusal, shouldBlockForSafety } from "./safety";
-import type { AiChatRequest, AiChatResponse } from "./types";
+} from "../../types/index.js";
+import { buildSafetyRefusal, shouldBlockForSafety } from "./safety.js";
+import type { AiChatRequest, AiChatResponse } from "./types.js";
 
 export const aiSafetyNote = "AI回答用于学习辅助，关键结论以课程内容和教师审核为准。";
 

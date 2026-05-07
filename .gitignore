@@ -17,3 +17,9 @@ pnpm-debug.log*
 .DS_Store
 
 .vercel
+
+# Local generated materials and office temp files
+AI工具使用说明_*.md
+AI工具使用说明_*.docx
+~$*.docx
+*.tmp

@@ -552,7 +552,7 @@ export default function BridgeModel({
 
   return (
     <div className="relative min-h-[430px] overflow-hidden rounded-[1.35rem] border border-rice-100/12 bg-ink-950 shadow-glow md:min-h-[560px]">
-      <div ref={containerRef} className="absolute inset-0" aria-label="赵州桥 3D 结构拆解模型" />
+      <div ref={containerRef} className="absolute inset-0" aria-label="古代桥梁 3D 结构拆解模型" />
 
       {bridgePartDetails.map((part) => (
         <button

@@ -8,7 +8,7 @@
 
 - 首页与课程总览：展示作品定位、课程章节、学习路径和当前浏览器中的真实学习进度。
 - 课程学习页：用户进入课程后记录学习行为，点击“完成本课”后才标记课程完成。
-- 赵州桥 3D 结构拆解：支持桥面、主拱、小拱、桥基、栏板等部件观察、点击、拆解、复原和教学提示。
+- 古桥 3D 结构拆解：支持桥面、栏杆、桥墩等部件观察、点击、拆解、复原和教学提示。
 - 拱桥受力可视化实验：支持调整荷载、桥型状态并观察简化受力路径，强调教学演示用途。
 - AI 古桥助教：支持分层讲解、快捷提问、自动出题、学习建议和本地 Mock 降级。
 - AI 虚拟修复探究：围绕古桥病害、保护原则和修复建议组织探究式学习任务。
@@ -22,7 +22,7 @@
 ```text
 /                  首页
 /course            课程总览
-/bridge/zhaozhou   赵州桥 3D 结构拆解
+/bridge/zhaozhou   古桥 3D 结构拆解
 /lab/force         拱桥受力可视化实验
 /ai-tutor          AI 古桥助教与 AI 设置
 /repair-lab        AI 虚拟修复探究
@@ -209,6 +209,29 @@ https://你的域名/api/ai/status
 ```
 
 正常情况下应看到 `currentProvider` 为真实 Provider，`configured` 为 `true`，`maskedApiKey` 为脱敏密钥。如果仍然是 `mock`，说明服务器没有读到环境变量、没有重启后端进程，或 `/api/ai/status` 没有打到 Node 后端。
+
+Linux 服务器也可以使用仓库内的一键脚本：
+
+```bash
+chmod +x scripts/linux/*.sh
+PORT=8787 ./scripts/linux/start.sh
+./scripts/linux/stop.sh
+PORT=8787 ./scripts/linux/restart.sh
+```
+
+对应 npm 命令：
+
+```bash
+npm run linux:start
+npm run linux:stop
+npm run linux:restart
+```
+
+脚本会把 PID 和日志写入 `.runtime/`，该目录已被 `.gitignore` 排除。默认启动时会执行 `npm run build`，如果只想重启服务不重新构建，可以使用：
+
+```bash
+SKIP_BUILD=1 PORT=8787 ./scripts/linux/restart.sh
+```
 
 ## AI 输出体验
 

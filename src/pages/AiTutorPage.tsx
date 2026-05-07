@@ -14,7 +14,7 @@ export default function AiTutorPage() {
               </p>
               <h1 className="mt-3 text-4xl font-semibold leading-tight md:text-5xl">AI 古桥助教</h1>
               <p className="mt-4 max-w-4xl text-lg leading-8 text-slate-300">
-                支持本地 Mock、OpenAI-Compatible 与 Anthropic-Compatible 三种模式，围绕中国古桥、赵州桥结构、敞肩拱、拱桥受力与古桥修复进行分层讲解和教学问答。未配置 API Key 时会自动使用本地教学示例回复。
+                支持本地 Mock、OpenAI-Compatible 与 Anthropic-Compatible 三种模式，围绕中国古桥结构、敞肩拱、拱桥受力与古桥修复进行分层讲解和教学问答。未配置 API Key 时会自动使用本地教学示例回复。
               </p>
             </div>
             <div className="rounded-2xl border border-rice-100/12 bg-rice-100/8 p-5">
@@ -40,7 +40,7 @@ export default function AiTutorPage() {
           className="mt-7"
           context={{
             source: "ai-page",
-            topic: "赵州桥结构与古桥保护综合问答",
+            topic: "古桥结构与保护综合问答",
           }}
         />
       </div>

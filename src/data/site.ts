@@ -8,7 +8,7 @@ export const coreFeatures: FeatureItem[] = [
   },
   {
     title: "3D桥梁结构拆解",
-    description: "以赵州桥为核心案例，将桥面、主拱、小拱等部件转化为可观察对象。",
+    description: "以典型古桥结构为教学对象，将桥面、栏杆、桥墩等部件转化为可观察对象。",
     detail: "让学习者从“看见古桥”走向“理解古桥如何稳定”。",
   },
   {

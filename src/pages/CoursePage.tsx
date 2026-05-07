@@ -19,7 +19,7 @@ const courseCategories = ["桥梁认知", "结构拆解", "病害分析", "修�
 
 const lessonMeta = [
   { stage: "桥梁认知", difficulty: "入门", tag: "历史类型" },
-  { stage: "结构拆解", difficulty: "核心", tag: "赵州桥" },
+  { stage: "结构拆解", difficulty: "核心", tag: "古桥结构" },
   { stage: "实验探究", difficulty: "进阶", tag: "受力路径" },
   { stage: "修复设计", difficulty: "探究", tag: "保护原则" },
   { stage: "AI测评", difficulty: "反馈", tag: "学习记录" },

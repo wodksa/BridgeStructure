@@ -13,10 +13,13 @@
     "server": "tsx server/index.ts",
     "vercel:build": "vercel build",
     "vercel:deploy": "vercel deploy --prod",
-    "vercel:logs": "vercel logs"
+    "vercel:logs": "vercel logs",
+    "linux:start": "bash scripts/linux/start.sh",
+    "linux:stop": "bash scripts/linux/stop.sh",
+    "linux:restart": "bash scripts/linux/restart.sh"
   },
   "engines": {
-    "node": "22.x"
+    "node": ">=20.19.0"
   },
   "dependencies": {
     "dotenv": "^17.4.2",

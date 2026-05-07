@@ -138,7 +138,7 @@ export default function BridgeLabPage() {
                 })}
               </div>
               <p className="mt-7 text-sm font-semibold tracking-[0.22em] text-bronze-300">数字孪生实验台</p>
-              <h1 className="mt-3 text-4xl font-semibold leading-tight md:text-5xl">赵州桥 3D 结构拆解课堂</h1>
+              <h1 className="mt-3 text-4xl font-semibold leading-tight md:text-5xl">古桥 3D 结构拆解课堂</h1>
               <p className="mt-4 max-w-4xl text-lg leading-8 text-slate-300">
                 以 part1 至 part6 六个模型节点为教学对象，支持旋转观察、平滑拆解、标签跟随、部件高亮与结构说明，让古桥结构从静态模型变为可讲授、可探究的课堂对象。
               </p>
@@ -234,7 +234,7 @@ export default function BridgeLabPage() {
           mode="floating"
           context={{
             source: "structure",
-            topic: selectedPart ? `赵州桥3D结构拆解：${selectedPart.name}` : "赵州桥3D结构拆解",
+            topic: selectedPart ? `古桥3D结构拆解：${selectedPart.name}` : "古桥3D结构拆解",
           }}
         />
       </div>
